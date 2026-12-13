@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Felt &amp; Points — Virtual Poker Betting Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- AUTH / LANDING VIEW -->
+  <main id="auth-view" class="auth-view">
+    <div class="auth-card">
+      <div class="brand-header">
+        <div class="brand-emblem">♠ ♥ ♦ ♣</div>
+        <h1>Felt &amp; Points</h1>
+        <p class="brand-subtitle">
+          Virtual poker points &amp; turn tracker for real-card tables.<br />
+          <span>Points only — no real money, no card tracking.</span>
+        </p>
+      </div>
+
+      <div class="auth-tabs three">
+        <button id="tab-create" class="auth-tab active" type="button">Create Room</button>
+        <button id="tab-join" class="auth-tab" type="button">Join Room</button>
+        <button id="tab-blackjack" class="auth-tab" type="button">♠ Blackjack</button>
+      </div>
+
+      <!-- CREATE ROOM FORM -->
+      <form id="create-form" class="auth-form">
+        <div class="field">
+          <label for="create-name">Your Name (You will be Dealer &amp; Player)</label>
+          <input id="create-name" type="text" placeholder="e.g. Alex" maxlength="20" required />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="create-room">Room Name</label>
+            <input id="create-room" type="text" placeholder="e.g. FridayNight" maxlength="24" required />
+          </div>
+          <div class="field">
+            <label for="create-pass">Room Password</label>
+            <input id="create-pass" type="password" placeholder="••••••" maxlength="32" required />
+          </div>
+        </div>
+
+        <div class="settings-divider">Table Rules (Equal Points for All)</div>
+
+        <div class="field-row three">
+          <div class="field">
+            <label for="create-points">Starting Points</label>
+            <input id="create-points" type="number" min="100" step="50" value="1000" required />
+          </div>
+          <div class="field">
+            <label for="create-sb">Small Blind</label>
+            <input id="create-sb" type="number" min="1" step="1" value="10" required />
+          </div>
+          <div class="field">
+            <label for="create-bb">Big Blind</label>
+            <input id="create-bb" type="number" min="2" step="1" value="20" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="create-timer">Turn Timer</label>
+          <select id="create-timer">
+            <option value="0">No Timer (Relaxed)</option>
+            <option value="15">15 seconds per turn</option>
+            <option value="30" selected>30 seconds per turn</option>
+            <option value="45">45 seconds per turn</option>
+            <option value="60">60 seconds per turn</option>
+          </select>
+        </div>
+
+        <button class="btn-gold full-width" type="submit">Create Table &amp; Enter</button>
+      </form>
+
+      <!-- JOIN ROOM FORM -->
+      <form id="join-form" class="auth-form hidden">
+        <div class="field">
+          <label for="join-name">Your Name</label>
+          <input id="join-name" type="text" placeholder="e.g. Sam" maxlength="20" required />
+        </div>
+        <div class="field">
+          <label for="join-room">Room Name</label>
+          <input id="join-room" type="text" placeholder="e.g. FridayNight" maxlength="24" required />
+        </div>
+        <div class="field">
+          <label for="join-pass">Room Password</label>
+          <input id="join-pass" type="password" placeholder="••••••" maxlength="32" required />
+        </div>
+        <button class="btn-gold full-width" type="submit">Join Table</button>
+      </form>
+
+      <!-- BLACKJACK SOLO FORM -->
+      <form id="blackjack-form" class="auth-form hidden">
+        <div class="field">
+          <label for="bj-name">Your Name</label>
+          <input id="bj-name" type="text" placeholder="e.g. Alex" maxlength="20" required />
+        </div>
+        <div class="field">
+          <label for="bj-starting-points">Starting Points</label>
+          <input id="bj-starting-points" type="number" min="100" step="50" value="1000" required />
+        </div>
+        <p class="panel-hint" style="margin-bottom: 4px;">
+          Play full online Blackjack against the computer dealer with fair random card odds. Virtual points only.
+        </p>
+        <button class="btn-gold full-width" type="submit">Play Blackjack vs Dealer</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- TABLE VIEW -->
+  <section id="table-view" class="table-view hidden">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-brand">♠ Felt &amp; Points</span>
+        <span id="room-title-badge" class="pill-badge">Room</span>
+        <span id="hand-badge" class="pill-badge muted">Lobby</span>
+        <span id="blinds-badge" class="pill-badge muted">10/20</span>
+      </div>
+      <div class="top-right">
+        <button id="btn-undo" class="btn-ghost hidden" type="button" title="Undo last betting action">
+          ↺ Undo
+        </button>
+        <button id="btn-leave" class="btn-ghost danger" type="button">Leave</button>
+      </div>
+    </header>
+
+    <div class="table-workspace">
+      <!-- FELT ARENA -->
+      <div class="felt-arena">
+        <div class="felt-rail">
+          <div class="felt-surface">
+            <div class="table-center">
+              <div id="street-pill" class="street-pill">WAITING FOR PLAYERS</div>
+              <div class="pot-display">
+                <span class="pot-label">TOTAL POT</span>
+                <span id="pot-amount" class="pot-amount">0</span>
+                <span class="pot-unit">pts</span>
+              </div>
+              <div id="center-banner" class="center-banner hidden"></div>
+            </div>
+
+            <!-- SEATS CONTAINER -->
+            <div id="seats-container" class="seats-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDE / BOTTOM PANELS -->
+      <aside class="side-panel">
+        <!-- DEALER CONTROLS -->
+        <div id="dealer-panel" class="panel-card hidden">
+          <div class="panel-header">
+            <span class="dealer-crown">♛ Dealer Controls</span>
+          </div>
+
+          <!-- Lobby / Between Hands Controls -->
+          <div id="dealer-lobby-controls" class="hidden">
+            <p class="panel-hint">
+              Reorder seats clockwise to match how everyone is sitting in real life.
+            </p>
+            <div id="seat-order-list" class="seat-order-list"></div>
+            <div class="dealer-btn-stack">
+              <button id="btn-start-hand" class="btn-gold full-width" type="button">
+                Deal Hand #1
+              </button>
+              <button id="btn-reset-table" class="btn-ghost full-width hidden" type="button">
+                ↺ Reset Table Points (Keep Leaderboard)
+              </button>
+            </div>
+          </div>
+
+          <!-- Showdown Winner Selection -->
+          <div id="dealer-showdown-controls" class="hidden">
+            <p class="panel-hint">
+              Select the winning player(s) from your real-card showdown. Tap multiple for a split pot.
+            </p>
+            <div id="showdown-pots-list" class="showdown-pots-list"></div>
+            <button id="btn-award-pots" class="btn-gold full-width" type="button">
+              Award Pot &amp; End Hand
+            </button>
+          </div>
+
+          <!-- Active Hand Hint -->
+          <div id="dealer-active-hint" class="hidden">
+            <p class="panel-hint">
+              Betting in progress. You can use <strong>↺ Undo</strong> above if someone misclicks.
+            </p>
+          </div>
+        </div>
+
+        <!-- LEADERBOARD -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <span>🏆 Total Winnings Leaderboard</span>
+          </div>
+          <ul id="leaderboard-list" class="leaderboard-list"></ul>
+        </div>
+
+        <!-- TABLE LOG -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <span>Table Activity</span>
+          </div>
+          <ul id="table-logs" class="table-logs"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- PLAYER ACTION BAR -->
+    <footer id="action-bar" class="action-bar hidden">
+      <div class="action-bar-inner">
+        <div class="action-status">
+          <span class="your-turn-tag">YOUR TURN</span>
+          <span id="action-timer-text" class="action-timer-text"></span>
+        </div>
+
+        <div class="action-buttons-row">
+          <button id="btn-fold" class="btn-action fold" type="button">Fold</button>
+          <button id="btn-check-call" class="btn-action call" type="button">Check</button>
+          <button id="btn-allin" class="btn-action allin" type="button">All-In</button>
+        </div>
+
+        <div class="raise-controls">
+          <div class="quick-bets">
+            <button class="btn-chip" data-preset="min" type="button">Min</button>
+            <button class="btn-chip" data-preset="half" type="button">½ Pot</button>
+            <button class="btn-chip" data-preset="pot" type="button">Pot</button>
+          </div>
+          <div class="raise-slider-row">
+            <input id="raise-slider" type="range" min="20" max="1000" step="1" value="20" />
+            <input
+              id="raise-input"
+              type="number"
+              inputmode="numeric"
+              placeholder="Amount"
+              value="20"
+            />
+            <button id="btn-raise" class="btn-gold" type="button">Bet</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- BLACKJACK VIEW -->
+  <section id="blackjack-view" class="table-view hidden">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-brand">♠ Blackjack</span>
+        <span id="bj-player-badge" class="pill-badge">Player</span>
+        <span id="bj-bankroll-badge" class="pill-badge">1,000 pts</span>
+        <span id="bj-stats-badge" class="pill-badge muted">Wins: 0 / 0</span>
+      </div>
+      <div class="top-right">
+        <button id="bj-reset-bankroll" class="btn-ghost" type="button">↺ Reset Points</button>
+        <button id="bj-back-btn" class="btn-ghost danger" type="button">Back to Lobby</button>
+      </div>
+    </header>
+
+    <div class="bj-workspace">
+      <div class="felt-rail bj-rail">
+        <div class="felt-surface bj-felt">
+          <!-- DEALER HAND -->
+          <div class="bj-hand-zone">
+            <div class="bj-zone-header">
+              <span class="bj-zone-label">COMPUTER DEALER</span>
+              <span id="bj-dealer-score" class="bj-score-pill">—</span>
+            </div>
+            <div id="bj-dealer-cards" class="bj-cards-row"></div>
+          </div>
+
+          <!-- CENTER STATUS / RESULT -->
+          <div class="bj-center-zone">
+            <div id="bj-result-banner" class="center-banner">Place your bet to deal</div>
+            <div class="pot-display bj-bet-display">
+              <span class="pot-label">CURRENT BET</span>
+              <span id="bj-current-bet" class="pot-amount">0</span>
+              <span class="pot-unit">pts</span>
+            </div>
+          </div>
+
+          <!-- PLAYER HAND -->
+          <div class="bj-hand-zone">
+            <div class="bj-zone-header">
+              <span id="bj-player-label" class="bj-zone-label">YOUR HAND</span>
+              <span id="bj-player-score" class="bj-score-pill">—</span>
+            </div>
+            <div id="bj-player-cards" class="bj-cards-row"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLACKJACK CONTROLS -->
+      <div class="bj-controls-card">
+        <div id="bj-betting-controls" class="bj-bet-controls">
+          <div class="quick-bets">
+            <button class="btn-chip bj-chip" data-bet="10" type="button">10</button>
+            <button class="btn-chip bj-chip" data-bet="25" type="button">25</button>
+            <button class="btn-chip bj-chip" data-bet="50" type="button">50</button>
+            <button class="btn-chip bj-chip" data-bet="100" type="button">100</button>
+            <button class="btn-chip bj-chip" data-bet="250" type="button">250</button>
+          </div>
+          <div class="bj-deal-row">
+            <input
+              id="bj-bet-input"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              value="50"
+              placeholder="Bet amount"
+            />
+            <button id="bj-deal-btn" class="btn-gold" type="button">Deal Cards</button>
+          </div>
+        </div>
+
+        <div id="bj-play-controls" class="bj-play-controls hidden">
+          <button id="bj-hit-btn" class="btn-action call" type="button">Hit</button>
+          <button id="bj-stand-btn" class="btn-action fold" type="button">Stand</button>
+          <button id="bj-double-btn" class="btn-action allin" type="button">Double Down</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+  <script src="/blackjack.js"></script>
+</body>
+</html>
